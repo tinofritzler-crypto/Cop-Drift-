@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>POLICE DRIFT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b10;color:white;font-family:Arial,sans-serif;overflow:hidden;touch-action:manipulation}
+canvas{display:block;width:100vw;height:100dvh;background:#101820}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(3,8,15,.88),rgba(3,8,15,.96))}
+h1{font-size:clamp(42px,10vw,76px);font-weight:1000;font-style:italic;margin:0;color:#fff;text-shadow:0 0 25px #e53935;letter-spacing:-3px}
+.sub{color:#ff4545;letter-spacing:7px;font-weight:bold;margin:8px 0 35px}
+button{border:0;border-radius:14px;padding:17px 45px;background:#ed3038;color:white;font-size:19px;font-weight:900;box-shadow:0 5px 25px #ed303855}
+button:active{transform:scale(.96)}
+.info{color:#aab5c2;line-height:1.7;margin:25px 0}
+#hud{position:absolute;top:15px;left:0;right:0;display:none;justify-content:space-between;padding:12px 20px;font-weight:bold;font-size:19px;text-shadow:0 2px 5px black;pointer-events:none}
+#tip{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#ffffff99;font-size:13px;pointer-events:none}
+.hidden{display:none!important}
+.record{font-size:15px;color:#b9c3cf;margin-top:22px}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+ <span>🏁 <span id="score">0</span></span>
+ <span>🚔 POLICE PURSUIT</span>
+ <span>BEST: <span id="best">0</span></span>
+</div>
+
+<div id="start" class="screen">
+ <h1>POLICE DRIFT</h1>
+ <div class="sub">ESCAPE THE POLICE</div>
+ <div class="info">
+  Zwei Spuren. Keine Fehler.<br>
+  Tippe auf den Bildschirm, um zu driften.<br>
+  Weiche Fahrzeugen und Hindernissen aus!
+ </div>
+ <button id="startBtn">START GAME</button>
+ <div class="record">PERSÖNLICHER REKORD: <span id="bestStart">0</span></div>
+</div>
+
+<div id="over" class="screen hidden">
+ <h1 style="color:#ff4141">CRASH!</h1>
+ <div class="sub">THE POLICE CAUGHT YOU</div>
+ <div style="font-size:25px;margin:12px">PUNKTE: <b id="finalScore">0</b></div>
+ <div class="record">PERSÖNLICHER REKORD: <span id="bestEnd">0</span></div>
+ <button id="restartBtn" style="margin-top:30px">NOCHMAL SPIELEN</button>
+</div>
+
+<div id="tip" class="hidden">TIPPE AUF DEN BILDSCHIRM • SPUR WECHSELN</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let W,H,roadX,roadW,laneW;
+let running=false,score=0,speed=5,spawnTimer=0;
+let playerLane=0,playerX=0,policeDistance=0;
+let obstacles=[],particles=[],lines=[];
+let lastTime=0;
+let best=Number(localStorage.getItem("policeDriftBest")||0);
+
+const start=document.getElementById("start");
+const over=document.getElementById("over");
+const hud=document.getElementById("hud");
+const tip=document.getElementById("tip");
+
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ roadW=Math.min(W*.78,440);
+ roadX=(W-roadW)/2;
+ laneW=roadW/2;
+}
+addEventListener("resize",resize);
+resize();
+
+function laneCenter(lane){return roadX+laneW*(lane+.5)}
+
+function rounded(x,y,w,h,r){
+ ctx.beginPath();
+ ctx.roundRect(x,y,w,h,r);
+ ctx.fill();
+}
+
+function drawCar(x,y,color,police=false){
+ ctx.save();
+ ctx.translate(x,y);
+
+ // Schatten
+ ctx.fillStyle="#0009";
+ rounded(-17,5,34,65,9);
+
+ // Räder
+ ctx.fillStyle="#08090c";
+ rounded(-20,10,7,17,3);
+ rounded(13,10,7,17,3);
+ rounded(-20,43,7,15,3);
+ rounded(13,43,7,15,3);
+
+ // Karosserie
+ ctx.fillStyle=color;
+ rounded(-15,0,30,61,8);
+
+ // Fenster
+ ctx.fillStyle="#172a39";
+ rounded(-11,11,22,17,5);
+ rounded(-11,34,22,12,4);
+
+ // Frontlichter
+ ctx.fillStyle="#fff6bb";
+ rounded(-12,2,7,4,2);
+ rounded(5,2,7,4,2);
+
+ // Rücklichter
+ ctx.fillStyle="#ff2020";
+ rounded(-12,55,7,4,2);
+ rounded(5,55,7,4,2);
+
+ if(police){
+  ctx.fillStyle="#fff";
+  rounded(-3,24,6,9,2);
+  ctx.fillStyle="#167cff";
+  rounded(-12,20,10,5,2);
+  ctx.fillStyle="#ff3030";
+  rounded(2,20,10,5,2);
+  ctx.shadowBlur=15;
+  ctx.shadowColor="#2684ff";
+  ctx.fillStyle="#2684ff";
+  ctx.fillRect(-12,20,8,3);
+  ctx.shadowColor="#ff3030";
+  ctx.fillStyle="#ff3030";
+  ctx.fillRect(4,20,8,3);
+ }
+ ctx.restore();
+}
+
+function drawRoad(dt){
+ ctx.fillStyle="#10251c";
+ ctx.fillRect(0,0,W,H);
+
+ // Seitenstreifen
+ ctx.fillStyle="#343b40";
+ ctx.fillRect(roadX-9,0,roadW+18,H);
+
+ // Straße
+ ctx.fillStyle="#24282d";
+ ctx.fillRect(roadX,0,roadW,H);
+
+ // Randlinien
+ ctx.fillStyle="#f5f5e8";
+ ctx.fillRect(roadX+4,0,4,H);
+ ctx.fillRect(roadX+roadW-8,0,4,H);
+
+ // Mittellinie
+ ctx.fillStyle="#ddd";
+ for(let y=-60+(score*speed*.6)%75;y<H;y+=75){
+  ctx.fillRect(roadX+laneW-2,y,4,38);
+ }
+
+ // Straßenlichter
+ for(let y=30+(score*speed*.5)%130;y<H;y+=130){
+  ctx.fillStyle="#ffdc8a";
+  ctx.fillRect(roadX-23,y,5,20);
+  ctx.fillRect(roadX+roadW+18,y,5,20);
+ }
+}
+
+function reset(){
+ score=0;speed=5;spawnTimer=0;
+ playerLane=0;
+ playerX=laneCenter(0);
+ policeDistance=0;
+ obstacles=[];
+ particles=[];
+ lines=[];
+ lastTime=0;
+}
+
+function spawnObstacle(){
+ const lane=Math.random()<.5?0:1;
+ const type=Math.random()<.72?"car":"block";
+ obstacles.push({
+  lane,
+  y:-100,
+  type,
+  color:["#e2a52c","#287dd6","#8b58c9","#d94d3c"][Math.floor(Math.random()*4)]
+ });
+}
+
+function particle(x,y){
+ particles.push({
+  x,y,
+  vx:(Math.random()-.5)*3,
+  vy:Math.random()*2+1,
+  life:1,
+  size:Math.random()*5+2
+ });
+}
+
+function crash(){
+ running=false;
+ const final=Math.floor(score);
+ best=Math.max(best,final);
+ localStorage.setItem("policeDriftBest",best);
+ document.getElementById("finalScore").textContent=final;
+ document.getElementById("bestEnd").textContent=best;
+ document.getElementById("bestStart").textContent=best;
+ document.getElementById("best").textContent=best;
+ hud.style.display="none";
+ tip.classList.add("hidden");
+ over.classList.remove("hidden");
+}
+
+function update(dt){
+ if(!running)return;
+
+ const factor=dt/16.67;
+ score+=factor*.12*speed;
+ speed=Math.min(5+score/110,13);
+
+ // Sanfter Spurwechsel
+ const target=laneCenter(playerLane);
+ playerX+=(target-playerX)*Math.min(1,.2*factor);
+
+ // Hindernisse
+ spawnTimer+=dt;
+ if(spawnTimer>Math.max(470,1050-score*1.1)){
+  spawnObstacle();
+  spawnTimer=0;
+ }
+
+ const playerY=H*.75;
+
+ obstacles.forEach(o=>{
+  o.y+=speed*factor;
+  if(o.y>playerY-48&&o.y<playerY+48&&o.lane===playerLane){
+   crash();
+  }
+ });
+
+ obstacles=obstacles.filter(o=>o.y<H+100);
+
+ // Drift-Rauch
+ if(Math.abs(target-playerX)>2){
+  for(let i=0;i<2;i++)particle(playerX+(Math.random()-.5)*25,playerY+45);
+ }
+
+ particles.forEach(p=>{
+  p.x+=p.vx*factor;
+  p.y+=p.vy*factor;
+  p.life-=.025*factor;
+ });
+ particles=particles.filter(p=>p.life>0);
+
+ // Polizei holt nach und nach auf
+ policeDistance+=factor*.08;
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ drawRoad();
+
+ // Hindernisse und Gegner
+ obstacles.forEach(o=>{
+  if(o.type==="car"){
+   drawCar(laneCenter(o.lane),o.y,o.color);
+  }else{
+   ctx.fillStyle="#f1a52a";
+   rounded(laneCenter(o.lane)-18,o.y,36,35,5);
+   ctx.fillStyle="#fff";
+   ctx.fillRect(laneCenter(o.lane)-12,o.y+8,24,5);
+  }
+ });
+
+ // Rauch
+ particles.forEach(p=>{
+  ctx.globalAlpha=Math.max(0,p.life)*.35;
+  ctx.fillStyle="#dce1e8";
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fill();
+ });
+ ctx.globalAlpha=1;
+
+ const playerY=H*.75;
+
+ // Polizeiauto mit Blaulicht
+ drawCar(laneCenter(1),playerY+115+Math.min(policeDistance,35),"#f2f2f2",true);
+
+ // Spielerauto
+ drawCar(playerX,playerY,"#e52e35");
+
+ // Geschwindigkeitseffekt
+ if(running&&speed>8){
+  ctx.strokeStyle="#ffffff22";
+  ctx.lineWidth=2;
+  for(let i=0;i<8;i++){
+   let x=Math.random()*W;
+   let y=Math.random()*H;
+   ctx.beginPath();
+   ctx.moveTo(x,y);
+   ctx.lineTo(x,y+20);
+   ctx.stroke();
+  }
+ }
+}
+
+function loop(time){
+ const dt=Math.min(time-lastTime||16,40);
+ lastTime=time;
+ if(running)update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+
+function startGame(){
+ reset();
+ start.classList.add("hidden");
+ over.classList.add("hidden");
+ hud.style.display="flex";
+ tip.classList.remove("hidden");
+ document.getElementById("best").textContent=best;
+ running=true;
+}
+
+function switchLane(){
+ if(!running)return;
+ playerLane=playerLane===0?1:0;
+}
+
+canvas.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ switchLane();
+});
+
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("restartBtn").addEventListener("click",startGame);
+
+addEventListener("keydown",e=>{
+ if(e.code==="Space"||e.code==="ArrowLeft"||e.code==="ArrowRight"){
+  e.preventDefault();
+  switchLane();
+ }
+});
+
+document.getElementById("bestStart").textContent=best;
+document.getElementById("best").textContent=best;
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
