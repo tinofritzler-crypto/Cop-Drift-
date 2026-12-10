@@ -73,15 +73,15 @@ button:active{transform:scale(.97)}
 .progress{height:9px;background:#ffffff1a;border-radius:20px;overflow:hidden;margin:10px 0;}
 .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff414e,#ffb347);border-radius:20px;}
 .muted{color:#aab8c9;font-size:13px;line-height:1.5;}
-#garagePanel{background:rgba(4,9,16,.30);}
-#garagePanel .panel-card{background:rgba(5,12,21,.52);backdrop-filter:blur(10px);}
+#garagePanel{background:rgba(4,9,16,.96);}
+#garagePanel .panel-card{background:#07111e;backdrop-filter:none!important;filter:none!important;}
 #garagePanel .garage-preview{height:clamp(300px,52vh,520px);min-height:300px;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,rgba(54,82,105,.28),rgba(4,10,18,.2) 65%);padding:14px;touch-action:pan-y;}
 #garagePanel .garage-preview p{position:relative;z-index:1;background:#071321c9;padding:7px 12px;border-radius:20px;letter-spacing:.4px;}
 #garagePanel .garage-layout>div:first-child{min-width:0;}
 #garagePanel .garage-layout{align-items:stretch;}
 @media(max-width:650px){#garagePanel .garage-preview{height:310px;min-height:310px;}}
-#garagePanel .panel-card{background:rgba(7,15,26,.88);backdrop-filter:blur(8px);}
-#garagePanel .garage-preview{height:clamp(340px,56vh,560px);min-height:340px;background:radial-gradient(ellipse at 50% 70%,rgba(48,76,101,.18),rgba(4,10,18,.10) 70%);}
+#garagePanel .panel-card{background:#07111e;backdrop-filter:none!important;filter:none!important;}
+#garagePanel .garage-preview{height:clamp(380px,58vh,600px);min-height:380px;position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 68%,#425b73 0%,#1b2b3d 48%,#0b1420 100%);border:1px solid #71869b66;box-shadow:inset 0 0 45px #0008;overflow:hidden;backdrop-filter:none!important;filter:none!important;}
 #garagePanel .garage-layout>div:first-child{position:sticky;top:0;}
 #garagePanel .garage-controls{max-height:68vh;overflow-y:auto;padding-right:3px;}
 #garagePanel .garage-controls::-webkit-scrollbar{width:7px;}
@@ -195,6 +195,18 @@ scene.add(sun);
 const fillLight=new THREE.DirectionalLight(0xb9d8ff,.65);
 fillLight.position.set(12,12,-15);
 scene.add(fillLight);
+
+/* Dedizierte Beleuchtung für die Fahrzeugvorschau */
+const garageKeyLight=new THREE.DirectionalLight(0xffffff,3.0);
+garageKeyLight.position.set(4,8,6);
+scene.add(garageKeyLight);
+const garageFillLight=new THREE.PointLight(0x9bcfff,42,18);
+garageFillLight.position.set(-4,4,3);
+scene.add(garageFillLight);
+const garageRimLight=new THREE.PointLight(0xff4658,28,16);
+garageRimLight.position.set(0,4,-5);
+scene.add(garageRimLight);
+
 
 /* -------------------------------------------------------
    MATERIALIEN
@@ -396,8 +408,8 @@ function createGarageSet(){
  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(group);return group;
 }
 let garageSet=null,garageAngle=0,garageDragging=false,garageLastX=0;
-function enterGarage(){openPanel('garagePanel');renderer.domElement.style.zIndex='7';if(roadGroup)roadGroup.visible=false;if(decorGroup)decorGroup.visible=false;for(const c of driftCoins)c.mesh.visible=false;for(const o of obstacles)releaseVehicle(o.car);obstacles.length=0;if(police)police.root.visible=false;for(const c of vehiclePool)c.root.visible=false;player.root.visible=true;player.root.position.set(0,.1,0);player.root.rotation.set(0,garageAngle,0);camera.position.set(0,4.2,8.5);camera.lookAt(0,.85,0);scene.background=new THREE.Color(0x101a28);if(!garageSet)garageSet=createGarageSet();garageSet.visible=true;applyCarLook();renderGarage();}
-function leaveGarage(){if(garageSet)garageSet.visible=false;renderer.domElement.style.zIndex='0';scene.background=new THREE.Color(0x9aafc4);if(roadGroup)roadGroup.visible=true;if(decorGroup)decorGroup.visible=true;player.root.visible=false;police.root.visible=false;for(const c of driftCoins)c.mesh.visible=false;renderer.domElement.style.visibility='hidden';hidePanels();}
+function enterGarage(){openPanel('garagePanel');renderer.domElement.style.zIndex='7';if(roadGroup)roadGroup.visible=false;if(decorGroup)decorGroup.visible=false;for(const c of driftCoins)c.mesh.visible=false;for(const o of obstacles)releaseVehicle(o.car);obstacles.length=0;if(police)police.root.visible=false;for(const c of vehiclePool)c.root.visible=false;player.root.visible=true;player.root.position.set(0,.1,0);player.root.rotation.set(0,garageAngle,0);camera.fov=39;camera.updateProjectionMatrix();camera.position.set(5.2,3.15,6.2);camera.lookAt(0,1.02,0);scene.background=new THREE.Color(0x101a28);if(!garageSet)garageSet=createGarageSet();garageSet.visible=true;applyCarLook();renderGarage();}
+function leaveGarage(){camera.fov=57;camera.updateProjectionMatrix();if(garageSet)garageSet.visible=false;renderer.domElement.style.zIndex='0';scene.background=new THREE.Color(0x9aafc4);if(roadGroup)roadGroup.visible=true;if(decorGroup)decorGroup.visible=true;player.root.visible=false;police.root.visible=false;for(const c of driftCoins)c.mesh.visible=false;renderer.domElement.style.visibility='hidden';hidePanels();}
 
 $('best').textContent=best;
 $('bestStart').textContent=best;
@@ -1072,6 +1084,7 @@ function clearParticles(){
 ------------------------------------------------------- */
 
 function reset(){
+ camera.fov=57;camera.updateProjectionMatrix();
  renderer.domElement.style.zIndex='0';
  renderer.domElement.style.visibility='visible';
  if(garageSet)garageSet.visible=false;
@@ -1463,7 +1476,7 @@ function loop(t){
  if(renderer.domElement.style.visibility!=='hidden'){
   if(phase==='garage'){
    const preview=document.querySelector('.garage-preview');
-   if(preview){const r=preview.getBoundingClientRect(),left=Math.max(0,r.left),bottom=Math.max(0,innerHeight-r.bottom),vw=Math.max(1,r.width),vh=Math.max(1,r.height);renderer.setScissorTest(true);renderer.setViewport(left,bottom,vw,vh);renderer.setScissor(left,bottom,vw,vh);camera.aspect=r.width/Math.max(1,r.height);camera.position.set(0,4.1,8.6);camera.lookAt(0,.8,0);camera.updateProjectionMatrix();renderer.render(scene,camera);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+   if(preview){const r=preview.getBoundingClientRect(),left=Math.max(0,r.left),bottom=Math.max(0,innerHeight-r.bottom),vw=Math.max(1,r.width),vh=Math.max(1,r.height);renderer.setScissorTest(true);renderer.setViewport(left,bottom,vw,vh);renderer.setScissor(left,bottom,vw,vh);camera.aspect=r.width/Math.max(1,r.height);camera.fov=39;camera.position.set(5.2,3.15,6.2);camera.lookAt(0,1.02,0);camera.updateProjectionMatrix();renderer.render(scene,camera);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   }else renderer.render(scene,camera);
  }
 }
