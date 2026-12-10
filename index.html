@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172333;color:white;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block;width:100%;height:100%}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:0}
 
 #hud{position:fixed;top:env(safe-area-inset-top,12px);left:0;right:0;display:none;justify-content:space-between;gap:8px;padding:15px 18px;pointer-events:none;z-index:3;text-shadow:0 2px 8px #000}
 .hudbox{background:#07101dcc;border:1px solid #ffffff35;border-radius:12px;padding:9px 13px;font-weight:800}
@@ -45,6 +45,48 @@ button:active{transform:scale(.97)}
 
 @media(pointer:coarse){#joystick{display:flex}}
 @media(pointer:fine){#joystick{display:flex;bottom:22px}}
+
+/* POLICE DRIFT – Menü- und Fortschrittssystem */
+.screen{background:linear-gradient(135deg,rgba(5,10,18,.97),rgba(12,22,36,.96));}
+#start{background:radial-gradient(ellipse at 50% 25%,#263b53 0%,#111d2c 48%,#070d16 100%);}
+.menu-shell{width:min(760px,94vw);max-height:92vh;overflow:auto;padding:clamp(18px,4vw,36px);border:1px solid #ffffff20;border-radius:26px;background:linear-gradient(145deg,#17283beF,#091321f5);box-shadow:0 24px 80px #0009;}
+.menu-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
+.menu-stat{padding:9px 14px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff0b;font-size:13px;font-weight:900;}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px auto;max-width:560px;}
+.menu-grid button{min-height:62px;width:100%;padding:14px 18px;}
+.menu-grid button:first-child{grid-column:1/-1;}
+.secondary{background:linear-gradient(135deg,#405873,#24384e);box-shadow:0 8px 24px #0005;}
+.panel{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#07101af7,#14243af5);}
+.panel-card{width:min(980px,96vw);max-height:94vh;overflow:auto;padding:clamp(16px,3vw,28px);border:1px solid #ffffff24;border-radius:22px;background:linear-gradient(145deg,#17283a,#0b1420);box-shadow:0 20px 70px #0009;text-align:left;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+.panel-head h2{margin:0;font-size:clamp(24px,4vw,34px);font-style:italic;}
+.back-btn{padding:10px 16px;font-size:13px;background:#354b63;box-shadow:none;}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px;}
+.tabs button{padding:10px 13px;font-size:12px;background:#263b52;box-shadow:none;}
+.tabs button.active{background:linear-gradient(135deg,#ff454d,#c9182a);}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;}
+.item-card{padding:15px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff09;}
+.item-card h3{margin:0 0 7px;font-size:16px;}
+.item-card p{margin:5px 0;color:#b9c8d8;font-size:13px;line-height:1.45;}
+.item-card button{padding:10px 13px;margin-top:8px;font-size:12px;box-shadow:none;}
+.item-card button:disabled{opacity:.42;filter:grayscale(1);}
+.progress{height:9px;background:#ffffff1a;border-radius:20px;overflow:hidden;margin:10px 0;}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff414e,#ffb347);border-radius:20px;}
+.muted{color:#aab8c9;font-size:13px;line-height:1.5;}
+#garagePanel{background:rgba(4,9,16,.24);}
+#garagePanel .panel-card{background:rgba(7,15,26,.58);backdrop-filter:blur(5px);}
+#garagePanel .garage-preview{background:rgba(12,25,40,.16);}
+.garage-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:18px;align-items:start;}
+.garage-preview{min-height:220px;border:1px solid #ffffff20;border-radius:18px;background:radial-gradient(ellipse at 50% 70%,#344b63,#0a121e 72%);display:flex;align-items:end;justify-content:center;padding:14px;}
+.garage-preview p{margin:0;color:#b9c8d8;font-size:12px;}
+.garage-controls{display:grid;gap:9px;}
+.garage-controls button{width:100%;padding:11px 12px;font-size:12px;box-shadow:none;}
+.color-dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #ffffff88;margin-right:6px;vertical-align:-1px;}
+#levelSummary{font-size:15px;color:#dce7f3;}
+@media(max-width:650px){.menu-grid{grid-template-columns:1fr}.menu-grid button:first-child{grid-column:auto}.garage-layout{grid-template-columns:1fr}.panel{padding:8px}.panel-card{max-height:96vh;padding:14px}.menu-shell{max-height:96vh}}
+button{cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;touch-action:manipulation;}
+button:hover{filter:brightness(1.12);transform:translateY(-1px);}
+
 </style>
 
 <script type="importmap">
@@ -71,14 +113,25 @@ button:active{transform:scale(.97)}
 <div id="flash"></div>
 
 <div id="start" class="screen">
- <h1>POLICE DRIFT</h1>
- <div class="sub">ESCAPE THE POLICE</div>
- <div class="info">Eine wilde Verfolgungsjagd wartet auf dich.<br>Drifte durch die Kurven, weiche Hindernissen aus<br>und sammle goldene Drift-Coins!</div>
- <div class="menu-coins"><span class="coin-icon">●</span><span>COINS</span><b id="mainMenuCoinCount">0</b></div>
- <button id="startBtn">SPIELEN</button>
- <div class="record">PERSÖNLICHER REKORD: <b id="bestStart">0</b></div>
- <div class="note">3D-Arcade-Rennspiel · Drift-Feeling · Endlos-Rundkurs</div>
+ <div class="menu-shell">
+  <div class="menu-top"><div class="menu-stat">LEVEL <b id="menuLevel">1</b></div><div class="menu-stat">🪙 COINS <b id="mainMenuCoinCount">0</b></div></div>
+  <h1>POLICE DRIFT</h1><div class="sub">ESCAPE THE POLICE</div>
+  <div class="info">Drifte durch die Kurven, weiche Hindernissen aus und baue deine eigene Polizeiflotte auf.</div>
+  <div class="menu-grid">
+   <button id="startBtn">▶ SPIELEN</button>
+   <button id="levelBtn" class="secondary">★ LEVEL</button>
+   <button id="garageBtn" class="secondary">🚘 GARAGE</button>
+   <button id="tasksBtn" class="secondary">☷ AUFGABEN</button>
+   <button id="quitBtn" class="secondary">QUIT</button>
+  </div>
+  <div class="record">PERSÖNLICHER REKORD: <b id="bestStart">0</b></div>
+  <div class="note">3D-Arcade-Rennspiel · Drift-Feeling · Endlos-Rundkurs</div>
+ </div>
 </div>
+<div id="levelPanel" class="panel hidden"><div class="panel-card"><div class="panel-head"><h2>SPIELERLEVEL</h2><button class="back-btn" data-back>← ZURÜCK</button></div><div id="levelContent"></div></div></div>
+<div id="tasksPanel" class="panel hidden"><div class="panel-card"><div class="panel-head"><h2>AUFGABEN & ERFOLGE</h2><button class="back-btn" data-back>← ZURÜCK</button></div><div class="tabs"><button class="active" data-task-tab="daily">TAGESAUFGABEN</button><button data-task-tab="weekly">WOCHENAUFGABEN</button><button data-task-tab="permanent">DAUERHAFTE ERFOLGE</button></div><div id="tasksContent"></div></div></div>
+<div id="garagePanel" class="panel hidden"><div class="panel-card"><div class="panel-head"><h2>TUNING GARAGE</h2><button class="back-btn" data-back>← ZURÜCK</button></div><div class="garage-layout"><div><div class="garage-preview"><p>FAHRZEUG MIT TOUCH ODER MAUS DREHEN ↔</p></div><p class="muted" id="garageCarName">Starter Police Car</p></div><div><div class="tabs"><button class="active" data-garage-tab="cars">FAHRZEUGE</button><button data-garage-tab="engine">MOTOR</button><button data-garage-tab="paint">LACK</button><button data-garage-tab="style">TUNING</button></div><div id="garageContent" class="garage-controls"></div></div></div></div></div>
+<div id="notice" class="screen hidden" style="z-index:20;background:#020812cc"><div class="menu-shell"><h2 id="noticeTitle">HINWEIS</h2><p id="noticeText" class="info"></p><button id="noticeClose">OK</button></div></div>
 
 <div id="over" class="screen hidden">
  <h1 style="color:#ff4652">CRASH!</h1>
@@ -199,6 +252,86 @@ let gameClock=0;
 
 const roadWidth=12;
 let roadLength=1;
+
+const SAVE_KEY='policeDriftProgressV1';
+const safeParse=(v,f)=>{try{return JSON.parse(v)||f}catch{return f}};
+const saved=safeParse(localStorage.getItem(SAVE_KEY),{});
+let xp=Math.max(0,Number(saved.xp)||0);
+let level=Math.max(1,Number(saved.level)||1);
+let stats=Object.assign({rounds:0,totalScore:0,totalDrift:0,totalDriftPoints:0,totalPlay:0,noCrashSeconds:0,topSpeed:0,driftStreak:0},saved.stats||{});
+let ownedCars=Array.isArray(saved.ownedCars)?saved.ownedCars:['starter'];
+let selectedCar=saved.selectedCar||'starter';
+let upgrades=Object.assign({engine:1,paint:'#f1f3f5',rims:'silver',underglow:'none',spoiler:'none'},saved.upgrades||{});
+let taskProgress=Object.assign({},saved.taskProgress||{});
+let claimed=Object.assign({},saved.claimed||{});
+let currentTaskTab='daily',currentGarageTab='cars',progressSaveTimer=0;
+let runStats={driftPoints:0,driftSeconds:0,continuousDrift:0,driftStreak:0,playSeconds:0,noCrashSeconds:0,runScore:0};
+const carCatalog=[
+ {id:'starter',name:'Starter Police Car',price:0,desc:'Ausgewogenes Einsteigerauto',speed:1,accel:1},
+ {id:'street',name:'Street Police',price:5000,desc:'Gute Beschleunigung',speed:1.08,accel:1.18},
+ {id:'super',name:'Super Police',price:12500,desc:'Hohe Geschwindigkeit',speed:1.2,accel:1.12},
+ {id:'hyper',name:'Hyper Police',price:25000,desc:'Premium-Fahrzeug',speed:1.32,accel:1.25}
+];
+const paintOptions=[['Weiß','#f1f3f5',250],['Schwarz','#171b22',350],['Rot','#d92735',400],['Blau','#1769d2',450],['Grün','#25834c',450],['Lila','#844bd1',550],['Orange','#f08a24',500],['Neon','#a7ff35',900],['Metallic','#aeb9c8',1500]];
+const dailyPool=[
+ {id:'d_drift',name:'Kurvenkünstler',desc:'Drifte insgesamt 10 Sekunden.',target:10,reward:200,metric:'driftSeconds'},
+ {id:'d_round',name:'Runden drehen',desc:'Fahre 3 Runden.',target:3,reward:150,metric:'rounds'},
+ {id:'d_score',name:'Punktejäger',desc:'Erreiche 1.000 Drift-Punkte.',target:1000,reward:100,metric:'driftPoints'},
+ {id:'d_long',name:'Langer Slide',desc:'Drifte insgesamt 25 Sekunden.',target:25,reward:250,metric:'driftSeconds'},
+ {id:'d_score2',name:'Punkteregen',desc:'Erreiche 2.000 Drift-Punkte.',target:2000,reward:200,metric:'driftPoints'},
+ {id:'d_round2',name:'Rundenprofi',desc:'Fahre 5 Runden.',target:5,reward:250,metric:'rounds'}
+];
+const weeklyPool=[
+ {id:'w_drift',name:'Drift-Marathon',desc:'Sammle 15.000 Drift-Punkte.',target:15000,reward:750,metric:'totalDriftPoints'},
+ {id:'w_time',name:'Dauerspieler',desc:'Spiele insgesamt 30 Minuten.',target:1800,reward:500,metric:'totalPlay'},
+ {id:'w_rounds',name:'Rundenprofi',desc:'Fahre 10 Runden.',target:10,reward:1000,metric:'rounds'},
+ {id:'w_drift2',name:'Drift-Champion',desc:'Sammle 25.000 Drift-Punkte.',target:25000,reward:1000,metric:'totalDriftPoints'},
+ {id:'w_time2',name:'Langstrecke',desc:'Spiele insgesamt 60 Minuten.',target:3600,reward:900,metric:'totalPlay'}
+];
+const permanentTasks=[
+ {id:'p_beginner',name:'Drift-Anfänger',desc:'Erreiche 500 Drift-Punkte in einer Runde.',target:500,reward:100,metric:'runDrift'},
+ {id:'p_pro',name:'Drift-Profi',desc:'Drifte 10 Sekunden ohne Unterbrechung.',target:10,reward:200,metric:'continuous'},
+ {id:'p_king',name:'Drift-König',desc:'Erreiche 2.500 Drift-Punkte in einer Runde.',target:2500,reward:350,metric:'runDrift'},
+ {id:'p_endless',name:'Dauerdrifter',desc:'Sammle insgesamt 60 Sekunden Driftzeit.',target:60,reward:400,metric:'driftSeconds'},
+ {id:'p_laps',name:'Rundensammler',desc:'Fahre 3 Runden.',target:3,reward:150,metric:'rounds'},
+ {id:'p_total',name:'Punktemeister',desc:'Erreiche 5.000 Gesamtpunkte.',target:5000,reward:250,metric:'totalScore'},
+ {id:'p_clean',name:'Kontrolliert unterwegs',desc:'Spiele 2 Minuten ohne Unfall in einer Runde.',target:120,reward:200,metric:'noCrashRun'},
+ {id:'p_streak',name:'Drift-Kette',desc:'Schaffe 3 Drifts hintereinander.',target:3,reward:150,metric:'streak'},
+ {id:'p_speed',name:'Tempo 100',desc:'Erreiche 100 km/h.',target:100,reward:100,metric:'topSpeed'},
+ {id:'p_10k',name:'Drift-Legende',desc:'Sammle 10.000 Drift-Punkte insgesamt.',target:10000,reward:500,metric:'totalDriftPoints'},
+ {id:'p_play',name:'Spielzeit',desc:'Spiele insgesamt 10 Minuten.',target:600,reward:300,metric:'totalPlay'}
+];
+function periodKeys(){const now=new Date();const day=now.toISOString().slice(0,10);const jan=new Date(now.getFullYear(),0,1);const week=Math.ceil((((now-jan)/86400000)+jan.getDay()+1)/7);return{day,week:`${now.getFullYear()}-${week}`}}
+function refreshTimedTasks(){const k=periodKeys();if(saved.dayKey!==k.day){for(const t of dailyPool)taskProgress[t.id]=0;for(const t of dailyPool)delete claimed[t.id];saved.dayKey=k.day;}if(saved.weekKey!==k.week){for(const t of weeklyPool)taskProgress[t.id]=0;for(const t of weeklyPool)delete claimed[t.id];saved.weekKey=k.week;}}
+refreshTimedTasks();
+function saveProgress(){localStorage.setItem(SAVE_KEY,JSON.stringify({coins,xp,level,stats,ownedCars,selectedCar,upgrades,taskProgress,claimed,dayKey:saved.dayKey,weekKey:saved.weekKey}));localStorage.setItem('policeDrift3DCoins',String(coins));}
+function levelForXP(value){let lv=1,remaining=value,need=100;while(remaining>=need&&lv<100){remaining-=need;lv++;need=100+lv*35;}return{level:lv,into:remaining,need};}
+function addXP(amount){const old=level;xp+=Math.max(0,Math.floor(amount));const info=levelForXP(xp);level=info.level;if(level>old){const bonus=(level-old)*100;coins+=bonus;showNotice('LEVEL AUFGESTIEGEN!',`Du bist jetzt Level ${level} und erhältst ${bonus} Bonus-Coins.`);}saveProgress();renderLevel();updateMenuStats();}
+function updateMenuStats(){const l=$('menuLevel');if(l)l.textContent=level;updateCoinDisplays();}
+function getTaskValue(task){const m=task.metric;if(m==='runDrift')return runStats.driftPoints;if(m==='continuous')return runStats.continuousDrift;if(m==='driftSeconds')return Math.floor(stats.totalDrift/Math.max(1,1)) ;if(m==='rounds')return stats.rounds;if(m==='totalScore')return Math.floor(stats.totalScore);if(m==='noCrashRun')return runStats.noCrashSeconds;if(m==='streak')return Math.max(stats.driftStreak,runStats.driftStreak);if(m==='topSpeed')return stats.topSpeed;if(m==='totalDrift')return Math.floor(stats.totalDrift);if(m==='totalDriftPoints')return Math.floor(stats.totalDriftPoints);if(m==='totalPlay')return Math.floor(stats.totalPlay);return 0;}
+function allTasks(tab){if(tab==='daily'){const day=Math.floor(Date.now()/86400000),i=day%(dailyPool.length-2);return [dailyPool[i],dailyPool[(i+1)%dailyPool.length],dailyPool[(i+2)%dailyPool.length]];}if(tab==='weekly'){const week=Math.floor(Date.now()/(86400000*7)),i=week%(weeklyPool.length-2);return [weeklyPool[i],weeklyPool[(i+1)%weeklyPool.length],weeklyPool[(i+2)%weeklyPool.length]];}return permanentTasks;}
+function updateTaskValue(metric,value){const list=[...dailyPool,...weeklyPool,...permanentTasks];for(const t of list){if(t.metric===metric){const current=Number(taskProgress[t.id])||0;taskProgress[t.id]=Math.max(current,Math.min(t.target,value));}}}
+function renderTasks(){const host=$('tasksContent');if(!host)return;const tasks=allTasks(currentTaskTab);host.innerHTML=tasks.map(t=>{const progress=Math.min(t.target,Number(taskProgress[t.id])||0);const done=progress>=t.target;const got=!!claimed[t.id];return `<div class="item-card"><h3>${t.name}</h3><p>${t.desc}</p><p>Belohnung: <b>🪙 ${t.reward} Coins</b></p><div class="progress"><span style="width:${Math.max(0,progress/t.target*100)}%"></span></div><p>${Math.floor(progress).toLocaleString('de-DE')} / ${t.target.toLocaleString('de-DE')} · ${got?'Belohnung abgeholt':done?'Abgeschlossen':'In Arbeit'}</p><button data-claim="${t.id}" ${!done||got?'disabled':''}>${got?'ABGEHOLT':done?'BELOHNUNG ABHOLEN':'NOCH NICHT ERFÜLLT'}</button></div>`}).join('');host.querySelectorAll('[data-claim]').forEach(b=>b.addEventListener('click',()=>claimTask(b.dataset.claim)));}
+function claimTask(id){const t=[...dailyPool,...weeklyPool,...permanentTasks].find(x=>x.id===id);if(!t||claimed[id]||(Number(taskProgress[id])||0)<t.target)return;claimed[id]=true;coins+=t.reward;addXP(Math.max(10,Math.floor(t.reward/5)));saveProgress();updateCoinDisplays();renderTasks();showNotice('BELOHNUNG ERHALTEN',`+${t.reward} Coins wurden deinem Konto gutgeschrieben.`);}
+function renderLevel(){const el=$('levelContent');if(!el)return;const q=levelForXP(xp);el.innerHTML=`<div class="item-card"><div id="levelSummary"><b>Level ${level}</b> · ${xp.toLocaleString('de-DE')} XP insgesamt</div><div class="progress"><span style="width:${q.into/q.need*100}%"></span></div><p class="muted">${q.into} / ${q.need} XP bis Level ${level+1}</p><p class="muted">Für Runden, Drifts und abgeschlossene Aufgaben erhältst du Erfahrungspunkte. Jeder Levelaufstieg bringt eine kleine Coin-Belohnung.</p></div>`;}
+function showNotice(title,message){$('noticeTitle').textContent=title;$('noticeText').textContent=message;$('notice').classList.remove('hidden');}
+function hidePanels(){['levelPanel','tasksPanel','garagePanel','notice'].forEach(id=>$(id).classList.add('hidden'));$('start').classList.remove('hidden');phase='menu';renderer.domElement.style.visibility='hidden';updateMenuStats();}
+function openPanel(id){$('start').classList.add('hidden');$(id).classList.remove('hidden');phase=id==='garagePanel'?'garage':'menu';renderer.domElement.style.visibility=id==='garagePanel'?'visible':'hidden';}
+function carDef(){return carCatalog.find(c=>c.id===selectedCar)||carCatalog[0];}
+function applyCarLook(){if(!player)return;const color=new THREE.Color(upgrades.paint||'#f1f3f5');player.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material!==mat.glass&&o.material!==mat.tire&&o.material!==mat.dark){if(o.userData.paintable!==false)o.material.color.copy(color);}});const d=carDef();player.root.scale.set(d.id==='hyper'?1.12:d.id==='street'?1.035:1,d.id==='super'?1.04:1,d.id==='hyper'?1.08:d.id==='street'?1.04:1);applyVisualTuning();}
+function applyVisualTuning(){if(!player)return;if(player.tuningGroup){player.root.remove(player.tuningGroup);player.tuningGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});}const g=new THREE.Group();player.tuningGroup=g;const basic=(color)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8});if(upgrades.underglow!=='none'){const color=upgrades.underglow==='red'?0xff233e:0x168cff;const glow=new THREE.Mesh(new THREE.BoxGeometry(2.35,.035,3.8),basic(color));glow.position.y=.38;g.add(glow);}if(upgrades.spoiler!=='none'){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.05,.12,.42),new THREE.MeshStandardMaterial({color:0x171b22,metalness:.45,roughness:.35}));wing.position.set(0,1.58,1.72);g.add(wing);for(const x of [-.68,.68]){const support=new THREE.Mesh(new THREE.BoxGeometry(.09,.35,.1),mat.dark);support.position.set(x,1.4,1.68);g.add(support);}}if(upgrades.rims!=='silver'){player.wheels.forEach(w=>w.children.forEach(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.material!==mat.tire)o.material.color.setHex(upgrades.rims==='black'?0x171b22:0xd5e0eb);}));}player.root.add(g);}
+function renderGarage(){const host=$('garageContent');if(!host)return;$('garageCarName').textContent=carDef().name+' · '+carDef().desc+' · 🪙 '+coins.toLocaleString('de-DE')+' Coins';const money=coins.toLocaleString('de-DE');let html='';if(currentGarageTab==='cars'){html=carCatalog.map(c=>{const owned=ownedCars.includes(c.id),selected=c.id===selectedCar;return `<div class="item-card"><h3>${c.name}</h3><p>${c.desc}</p><p>Preis: <b>${c.price.toLocaleString('de-DE')} Coins</b></p><button data-car="${c.id}" ${selected?'disabled':''}>${selected?'AUSGEWÄHLT':owned?'FAHRZEUG AUSWÄHLEN':'KAUFEN'}</button></div>`}).join('');}else if(currentGarageTab==='engine'){for(let i=1;i<=5;i++){const price=[0,500,1000,2000,4000][i-1];html+=`<div class="item-card"><h3>Motorstufe ${i}</h3><p>${i===1?'Standard':`+${[0,10,20,30,45][i-1]} % Leistung`}</p><p>Preis: <b>${price} Coins</b></p><button data-engine="${i}" ${i<=upgrades.engine?'disabled':''}>${i<=upgrades.engine?'FREIGESCHALTET':'VERBESSERN'}</button></div>`;}}else if(currentGarageTab==='paint'){html=paintOptions.map(([n,c,price])=>`<div class="item-card"><h3><span class="color-dot" style="background:${c}"></span>${n}</h3><p>${price} Coins · Vorschau direkt am Fahrzeug</p><button data-paint="${c}" data-price="${price}" ${upgrades.paint===c?'disabled':''}>${upgrades.paint===c?'AUSGEWÄHLT':'LACK AUSWÄHLEN'}</button></div>`).join('');}else{const opts=[['underglow','Blaue Unterbodenbeleuchtung','blue',500],['underglow','Rote Unterbodenbeleuchtung','red',500],['spoiler','Sport-Spoiler','sport',700],['spoiler','Renn-Spoiler','race',1200],['rims','Schwarze Felgen','black',400],['rims','Sportfelgen','sport',900]];html=opts.map(([key,n,val,price])=>`<div class="item-card"><h3>${n}</h3><p>${price} Coins</p><button data-style="${key}" data-value="${val}" data-price="${price}">${upgrades[key]===val?'AUSGEWÄHLT':'KAUFEN / AUSWÄHLEN'}</button></div>`).join('');}host.innerHTML=html;host.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>buyOrSelectCar(b.dataset.car));host.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>buyEngine(Number(b.dataset.engine)));host.querySelectorAll('[data-paint]').forEach(b=>{const original=upgrades.paint;b.addEventListener('pointerenter',()=>{upgrades.paint=b.dataset.paint;applyCarLook();});b.addEventListener('pointerleave',()=>{upgrades.paint=original;applyCarLook();});b.onclick=()=>{upgrades.paint=original;applyCarLook();buyPaint(b.dataset.paint,Number(b.dataset.price));};});host.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>buyStyle(b.dataset.style,b.dataset.value,Number(b.dataset.price)));}
+function spend(price){if(coins<price){showNotice('ZU WENIG COINS','Sammle weitere Coins durch Drift-Coins und Aufgaben.');return false;}coins-=price;saveProgress();updateCoinDisplays();return true;}
+function buyOrSelectCar(id){const c=carCatalog.find(x=>x.id===id);if(!c)return;if(!ownedCars.includes(id)){if(!confirm(`${c.name} für ${c.price.toLocaleString('de-DE')} Coins kaufen?`))return;if(!spend(c.price))return;ownedCars.push(id);}selectedCar=id;applyCarLook();saveProgress();renderGarage();}
+function buyEngine(n){if(n<=upgrades.engine)return;const prices=[0,500,1000,2000,4000];if(!confirm(`Motorstufe ${n} für ${prices[n-1]} Coins kaufen?`))return;if(!spend(prices[n-1]))return;upgrades.engine=n;saveProgress();renderGarage();}
+function buyPaint(color,price){if(upgrades.paint===color)return;if(!confirm('Diese Lackierung kaufen?'))return;if(!spend(price))return;upgrades.paint=color;applyCarLook();saveProgress();renderGarage();}
+function buyStyle(key,value,price){if(upgrades[key]===value)return;if(!confirm('Dieses Tuningteil kaufen?'))return;if(!spend(price))return;upgrades[key]=value;applyCarLook();saveProgress();renderGarage();}
+function finishRun(){stats.rounds++;stats.totalScore+=Math.floor(score);stats.noCrashSeconds+=runStats.noCrashSeconds;updateTaskValue('rounds',stats.rounds);updateTaskValue('totalScore',stats.totalScore);updateTaskValue('totalDrift',stats.totalDrift);updateTaskValue('totalDriftPoints',stats.totalDriftPoints);updateTaskValue('totalPlay',stats.totalPlay);updateTaskValue('driftSeconds',stats.totalDrift);addXP(20+Math.floor(score/15));saveProgress();}
+function updateRunProgress(dt){const sec=dt/1000;runStats.playSeconds+=sec;runStats.noCrashSeconds+=sec;stats.totalPlay+=sec;progressSaveTimer+=sec;const drifting=Math.abs(steerInput)>.22;if(drifting){const gained=sec*Math.max(1,speed*.9);runStats.driftPoints+=gained;runStats.driftSeconds+=sec;runStats.continuousDrift+=sec;stats.totalDrift+=sec;stats.totalDriftPoints+=gained;stats.driftStreak=Math.max(stats.driftStreak,runStats.driftStreak+1);updateTaskValue('runDrift',runStats.driftPoints);updateTaskValue('driftPoints',runStats.driftPoints);updateTaskValue('continuous',runStats.continuousDrift);updateTaskValue('driftSeconds',stats.totalDrift);updateTaskValue('totalDrift',stats.totalDrift);updateTaskValue('totalDriftPoints',stats.totalDriftPoints);}else{if(runStats.continuousDrift>=1){runStats.driftStreak++;addXP(5);}runStats.continuousDrift=0;updateTaskValue('streak',runStats.driftStreak);}stats.topSpeed=Math.max(stats.topSpeed,speed*3.6);updateTaskValue('topSpeed',stats.topSpeed);updateTaskValue('noCrashRun',runStats.noCrashSeconds);updateTaskValue('totalPlay',stats.totalPlay);updateTaskValue('rounds',stats.rounds);if(progressSaveTimer>=5){progressSaveTimer=0;saveProgress();}}
+function createGarageSet(){const group=new THREE.Group();const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),new THREE.MeshStandardMaterial({color:0x172433,metalness:.25,roughness:.65}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;group.add(floor);const wallMat=new THREE.MeshStandardMaterial({color:0x101a27,metalness:.25,roughness:.8});for(let i=-1;i<=1;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.12,5,18),new THREE.MeshBasicMaterial({color:i===0?0x168cff:0xe32d48}));bar.position.set(i*7,2.4,-5);group.add(bar);}const back=new THREE.Mesh(new THREE.BoxGeometry(28,7,.5),wallMat);back.position.set(0,3,-10);group.add(back);scene.add(group);return group;}
+let garageSet=null,garageAngle=0,garageDragging=false,garageLastX=0;
+function enterGarage(){openPanel('garagePanel');renderer.domElement.style.zIndex='7';if(roadGroup)roadGroup.visible=false;if(decorGroup)decorGroup.visible=false;for(const c of driftCoins)c.mesh.visible=false;for(const o of obstacles)releaseVehicle(o.car);obstacles.length=0;if(police)police.root.visible=false;for(const c of vehiclePool)c.root.visible=false;player.root.visible=true;player.root.position.set(-3,.1,0);player.root.rotation.set(0,garageAngle,0);camera.position.set(-3,5,10);camera.lookAt(0,1,0);scene.background=new THREE.Color(0x101a28);if(!garageSet)garageSet=createGarageSet();garageSet.visible=true;applyCarLook();renderGarage();}
+function leaveGarage(){if(garageSet)garageSet.visible=false;renderer.domElement.style.zIndex='0';scene.background=new THREE.Color(0x9aafc4);if(roadGroup)roadGroup.visible=true;if(decorGroup)decorGroup.visible=true;player.root.visible=false;police.root.visible=false;for(const c of driftCoins)c.mesh.visible=false;renderer.domElement.style.visibility='hidden';hidePanels();}
 
 $('best').textContent=best;
 $('bestStart').textContent=best;
@@ -386,6 +519,7 @@ function updateCoinDisplays(){
  const menu=$('mainMenuCoinCount');
  if(hud)hud.textContent=value;
  if(menu)menu.textContent=value;
+ const lv=$('menuLevel');if(lv)lv.textContent=level;
 }
 
 function updateDriftCoins(dt){
@@ -408,6 +542,7 @@ function updateDriftCoins(dt){
    coin.respawnDistance=distance+roadLength;
    coins++;
    localStorage.setItem('policeDrift3DCoins',String(coins));
+   saveProgress();
    updateCoinDisplays();
    $('message').textContent='+1 COIN';
    $('message').style.opacity='1';
@@ -429,6 +564,11 @@ function resetDriftCoins(){
 
 function showMainMenu(){
  phase='menu';
+ renderer.domElement.style.visibility='hidden';
+ renderer.domElement.style.zIndex='0';
+ if(garageSet)garageSet.visible=false;
+ if(roadGroup)roadGroup.visible=true;
+ if(decorGroup)decorGroup.visible=true;
  releaseAllObstacles();
  clearParticles();
  $('over').classList.add('hidden');
@@ -444,8 +584,9 @@ function showMainMenu(){
  policeSide=0;
  place(player,8,0);
  place(police,1,0);
- player.root.visible=true;
- police.root.visible=true;
+ player.root.visible=false;
+ police.root.visible=false;
+ for(const c of vehiclePool)c.root.visible=false;
  cameraFollow(1000);
  updateCoinDisplays();
 }
@@ -711,6 +852,7 @@ function createVehiclePool(){
 
  for(let i=0;i<3;i++){
   vehiclePool.push(makeCar(true,0xffffff));
+ }
 }
 
 function getFreeVehicle(wantPolice){
@@ -864,6 +1006,11 @@ function clearParticles(){
 ------------------------------------------------------- */
 
 function reset(){
+ renderer.domElement.style.zIndex='0';
+ renderer.domElement.style.visibility='visible';
+ if(garageSet)garageSet.visible=false;
+ if(roadGroup)roadGroup.visible=true;
+ if(decorGroup)decorGroup.visible=true;
  releaseAllObstacles();
  clearParticles();
  resetDriftCoins();
@@ -888,7 +1035,8 @@ function reset(){
  playerWobble=0;
  playerWobbleV=0;
  gameClock=0;
-
+ runStats={driftPoints:0,driftSeconds:0,continuousDrift:0,driftStreak:0,playSeconds:0,noCrashSeconds:0,runScore:0};
+ applyCarLook();
  phase='playing';
 
  place(player,8,playerSide);
@@ -937,6 +1085,7 @@ function crash(o){
  if(phase!=='playing')return;
 
  phase='crash';
+ runStats.noCrashSeconds=0;
  crashTime=0;
  crashTarget=o;
 
@@ -953,262 +1102,14 @@ function crash(o){
 
 function endCrash(){
  phase='over';
-
  const final=Math.floor(score);
  best=Math.max(best,final);
-  }
-}
-
-function getFreeVehicle(wantPolice){
- for(const car of vehiclePool){
-  if(!car.root.visible&&car.policeCar===wantPolice){
-   car.root.visible=true;
-   return car;
-  }
- }
-
- /* Niemals einen normalen Wagen als Polizeiwagen ausgeben oder umgekehrt. */
- return null;
-}
-
-function releaseVehicle(car){
- if(!car)return;
- car.root.visible=false;
- car.root.position.set(0,-100,0);
-}
-
-function releaseAllObstacles(){
- for(const o of obstacles)releaseVehicle(o.car);
- obstacles.length=0;
-}
-
-/* -------------------------------------------------------
-   PARTIKEL-POOLING
-------------------------------------------------------- */
-
-function createParticlePool(){
- const smokeGeometry=new THREE.SphereGeometry(.15,5,4);
- const sparkGeometry=new THREE.SphereGeometry(.12,5,4);
-
- for(let i=0;i<24;i++){
-  const mesh=new THREE.Mesh(
-   smokeGeometry,
-   new THREE.MeshBasicMaterial({
-    color:0xcbd3dc,
-    transparent:true,
-    opacity:.65,
-    depthWrite:false
-   })
-  );
-
-  mesh.visible=false;
-  scene.add(mesh);
-  particlePool.push({
-   mesh,
-   velocity:new THREE.Vector3(),
-   life:0,
-   max:.5,
-   active:false
-  });
- }
-
- for(let i=0;i<28;i++){
-  const mesh=new THREE.Mesh(
-   sparkGeometry,
-   new THREE.MeshBasicMaterial({
-    color:0xffa52e,
-    transparent:true,
-    opacity:1,
-    depthWrite:false
-   })
-  );
-
-  mesh.visible=false;
-  scene.add(mesh);
-  particlePool.push({
-   mesh,
-   velocity:new THREE.Vector3(),
-   life:0,
-   max:.8,
-   active:false
-  });
- }
-}
-
-function spawnParticle(position,velocity,life,color){
- const p=particlePool.find(item=>!item.active);
- if(!p)return;
-
- p.active=true;
- p.life=life;
- p.max=life;
- p.velocity.copy(velocity);
- p.mesh.position.copy(position);
- p.mesh.visible=true;
- p.mesh.material.color.setHex(color);
- p.mesh.material.opacity=.7;
- p.mesh.scale.setScalar(1);
- particles.push(p);
-}
-
-function smoke(){
- for(let i=0;i<2;i++){
-  spawnParticle(
-   at(distance+8,playerSide,.55),
-   new THREE.Vector3((Math.random()-.5)*.8,.7,1.8),
-   .5,
-   0xcbd3dc
-  );
- }
-}
-
-function spark(){
- const p=player.root.position.clone().add(
-  new THREE.Vector3((Math.random()-.5)*2,1,(Math.random()-.5)*2)
- );
-
- spawnParticle(
-  p,
-  new THREE.Vector3((Math.random()-.5)*7,Math.random()*5,(Math.random()-.5)*7),
-  .8,
-  Math.random()<.5?0xff8a26:0xffd66b
- );
-}
-
-function updateParticles(dt){
- const seconds=dt/1000;
-
- for(let i=particles.length-1;i>=0;i--){
-  const p=particles[i];
-
-  p.mesh.position.addScaledVector(p.velocity,seconds);
-  p.velocity.y-=dt*.0015;
-  p.life-=seconds;
-
-  const alpha=Math.max(0,p.life/p.max);
-  p.mesh.material.opacity=alpha*.7;
-  p.mesh.scale.setScalar(Math.max(.1,alpha));
-
-  if(p.life<=0){
-   p.mesh.visible=false;
-   p.active=false;
-   particles.splice(i,1);
-  }
- }
-}
-
-function clearParticles(){
- for(const p of particles){
-  p.active=false;
-  p.mesh.visible=false;
- }
- particles.length=0;
-}
-
-/* -------------------------------------------------------
-   SPIELZUSTAND
-------------------------------------------------------- */
-
-function reset(){
- releaseAllObstacles();
- clearParticles();
- resetDriftCoins();
-
- score=0;
- speed=22;
- distance=0;
- spawnTimer=0;
- steerInput=0;
- drift=0;
- driftV=0;
- crashTime=0;
- shake=0;
-
- playerSide=0;
- policeSide=0;
- policeGap=7;
- policeModeTimer=0;
- policeMode=1;
- policeBumpTimer=0;
- policeBumpCooldown=3;
- playerWobble=0;
- playerWobbleV=0;
- gameClock=0;
-
- phase='playing';
-
- place(player,8,playerSide);
- place(police,1,policeSide);
-
- player.root.visible=true;
- police.root.visible=true;
-
- $('score').textContent='0';
- $('heat').textContent='ACTIVE';
- $('start').classList.add('hidden');
- $('over').classList.add('hidden');
- $('hud').style.display='flex';
- $('tip').classList.remove('hidden');
- $('message').style.opacity='0';
- $('flash').style.opacity='0';
- $('joystick').style.display='flex';
-
- setJoystick(0);
- cameraFollow(1000);
-}
-
-/* -------------------------------------------------------
-   JOYSTICK
-------------------------------------------------------- */
-
-function setJoystick(v){
- steerInput=THREE.MathUtils.clamp(v,-1,1);
-
- const track=$('joystick');
- const thumb=$('joyThumb');
- const range=(track.clientWidth-70)/2;
-
- thumb.style.left=`calc(50% + ${steerInput*range}px)`;
-}
-
-function switchTo(dir){
- if(phase==='playing')setJoystick(dir);
-}
-
-/* -------------------------------------------------------
-   KOLLISION UND GAME OVER
-------------------------------------------------------- */
-
-function crash(o){
- if(phase!=='playing')return;
-
- phase='crash';
- crashTime=0;
- crashTarget=o;
-
- crashP=player.root.position.clone();
- crashE=o.car.root.position.clone();
-
- $('heat').textContent='IMPACT';
- $('message').style.opacity='1';
-
- for(let i=0;i<18;i++)spark();
-
- shake=.5;
-}
-
-function endCrash(){
- phase='over';
-
- const final=Math.floor(score);
- best=Math.max(best,final);
-  localStorage.setItem('policeDrift3DBest',best);
-
+ localStorage.setItem('policeDrift3DBest',String(best));
  $('finalScore').textContent=final;
  $('bestEnd').textContent=best;
  $('bestStart').textContent=best;
  $('best').textContent=best;
-
+ finishRun();
  $('hud').style.display='none';
  $('tip').classList.add('hidden');
  $('message').style.opacity='0';
@@ -1258,9 +1159,11 @@ function updatePlay(dt){
 
  gameClock+=seconds;
  updateDriftCoins(dt);
+ updateRunProgress(dt);
 
  score+=f*.12*(speed/22);
- speed=Math.min(22+score*.055,37);
+ const car=carDef();
+ speed=Math.min((22+score*.055)*car.speed*(1+(upgrades.engine-1)*.075),37*car.speed*(1+(upgrades.engine-1)*.075));
  distance+=speed*seconds;
 
  $('score').textContent=Math.floor(score);
@@ -1491,7 +1394,7 @@ function loop(t){
  }
 
  updateParticles(dt);
- renderer.render(scene,camera);
+ if(renderer.domElement.style.visibility!=='hidden')renderer.render(scene,camera);
 }
 
 /* -------------------------------------------------------
@@ -1517,6 +1420,19 @@ addEventListener('resize',resize);
 $('startBtn').onclick=reset;
 $('restartBtn').onclick=reset;
 $('menuBtn').onclick=showMainMenu;
+$('levelBtn').onclick=()=>{renderLevel();openPanel('levelPanel');};
+$('tasksBtn').onclick=()=>{renderTasks();openPanel('tasksPanel');};
+$('garageBtn').onclick=enterGarage;
+$('quitBtn').onclick=()=>{try{window.close();setTimeout(()=>showNotice('SPIEL BEENDEN','Der Browser verhindert das automatische Schließen dieses Tabs. Du kannst den Tab jetzt selbst schließen.'),150);}catch{showNotice('SPIEL BEENDEN','Du kannst diesen Browser-Tab jetzt schließen.');}};
+$('noticeClose').onclick=()=>$('notice').classList.add('hidden');
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(phase==='garage')leaveGarage();else hidePanels();});
+document.querySelectorAll('[data-task-tab]').forEach(b=>b.onclick=()=>{currentTaskTab=b.dataset.taskTab;document.querySelectorAll('[data-task-tab]').forEach(x=>x.classList.toggle('active',x===b));renderTasks();});
+document.querySelectorAll('[data-garage-tab]').forEach(b=>b.onclick=()=>{currentGarageTab=b.dataset.garageTab;document.querySelectorAll('[data-garage-tab]').forEach(x=>x.classList.toggle('active',x===b));renderGarage();});
+const garagePreview=document.querySelector('.garage-preview');
+garagePreview.addEventListener('pointerdown',e=>{garageDragging=true;garageLastX=e.clientX;garagePreview.setPointerCapture(e.pointerId);});
+garagePreview.addEventListener('pointermove',e=>{if(!garageDragging||phase!=='garage')return;garageAngle+=(e.clientX-garageLastX)*.012;garageLastX=e.clientX;player.root.rotation.y=garageAngle;});
+function stopGarageDrag(){garageDragging=false;}
+garagePreview.addEventListener('pointerup',stopGarageDrag);garagePreview.addEventListener('pointercancel',stopGarageDrag);
 
 const joy=$('joystick');
 let dragging=false;
@@ -1577,6 +1493,7 @@ buildRoad();
 
 player=makeCar(false);
 police=makeCar(true);
+coins=Math.max(0,Number(saved.coins??coins)||0);
 
 createVehiclePool();
 createParticlePool();
@@ -1585,8 +1502,13 @@ place(player,8,0);
 place(police,1,0);
 updateCoinDisplays();
 
-player.root.visible=true;
-police.root.visible=true;
+player.root.visible=false;
+police.root.visible=false;
+applyCarLook();
+saveProgress();
+renderLevel();
+updateMenuStats();
+showMainMenu();
 
 camera.position.set(0,9,16);
 camera.lookAt(0,0,-8);
